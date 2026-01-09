@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Traductor a Código Morse</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 800px;
+            margin-top: 50px;
+        }
+        .card {
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            border: none;
+            border-radius: 15px;
+        }
+        .morse-output {
+            background-color: #f8f9fa;
+            border: 2px solid #667eea;
+            border-radius: 10px;
+            padding: 20px;
+            min-height: 100px;
+            font-family: 'Courier New', monospace;
+            font-size: 1.2rem;
+            word-break: break-word;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            padding: 12px 30px;
+            font-weight: bold;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+        #statusMessage {
+            margin-top: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <div class="card-header bg-dark text-white text-center">
+                <h2><i class="bi bi-broadcast"></i> Traductor de Frases a Código Morse</h2>
+                <p class="mb-0">Universidad Tecnológica de Panamá - Sistemas Embebidos</p>
+            </div>
+            <div class="card-body">
+                <form id="morseForm" method="POST" action="procesadormorse.php">
+                    <div class="mb-4">
+                        <label for="inputPhrase" class="form-label fw-bold">Ingrese su frase:</label>
+                        <textarea 
+                            class="form-control" 
+                            id="inputPhrase" 
+                            name="phrase" 
+                            rows="3" 
+                            placeholder="Escriba aquí la frase que desea convertir a código Morse..."
+                            required
+                        ></textarea>
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            🔊 Convertir a Morse y Enviar a Arduino
+                        </button>
+                    </div>
+                </form>
+
+                <div id="statusMessage"></div>
+
+                <div class="mt-4">
+                    <h5 class="fw-bold">Traducción en Código Morse:</h5>
+                    <div class="morse-output" id="morseOutput">
+                        Aquí aparecerá la traducción...
+                    </div>
+                </div>
+
+                <div class="mt-4">
+                    <div class="alert alert-info">
+                        <strong>ℹ️ Información:</strong>
+                        <ul class="mb-0 mt-2">
+                            <li>Punto (.) = LED encendido 200ms</li>
+                            <li>Raya (-) = LED encendido 600ms</li>
+                            <li>Espacio entre letras = Pausa 200ms</li>
+                            <li>Espacio entre palabras = Pausa 800ms</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.getElementById('morseForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const phrase = document.getElementById('inputPhrase').value;
+            const statusDiv = document.getElementById('statusMessage');
+            const morseDiv = document.getElementById('morseOutput');
+            
+            statusDiv.innerHTML = '<div class="alert alert-info mt-3">⏳ Procesando y enviando a Arduino...</div>';
+            
+            try {
+                const formData = new FormData();
+                formData.append('phrase', phrase);
+                
+                const response = await fetch('procesadormorse.php', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    morseDiv.innerHTML = result.morse;
+                    statusDiv.innerHTML = `
+                        <div class="alert alert-success mt-3">
+                            ✅ ${result.message}
+                        </div>
+                    `;
+                } else {
+                    statusDiv.innerHTML = `
+                        <div class="alert alert-warning mt-3">
+                            ⚠️ ${result.message}
+                        </div>
+                    `;
+                    if (result.morse) {
+                        morseDiv.innerHTML = result.morse;
+                    }
+                }
+            } catch (error) {
+                statusDiv.innerHTML = `
+                    <div class="alert alert-danger mt-3">
+                        ❌ Error al procesar la solicitud: ${error.message}
+                    </div>
+                `;
+            }
+        });
+    </script>
+</body>
+</html>

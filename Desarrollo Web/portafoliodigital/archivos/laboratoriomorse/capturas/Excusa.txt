@@ -1,0 +1,1 @@
+No tome la captura del momento de la ejecución del Arduino 
